@@ -166,6 +166,13 @@ section {
   text-align: center;
 }
 
+.section-note {
+  max-width: 700px;
+  margin: 2rem auto 0;
+  text-align: center;
+  font-size: 0.95rem;
+}
+
 /* Cards */
 .cards {
   display: grid;
@@ -288,6 +295,22 @@ section {
   margin: 0.75rem 0 0;
 }
 
+/* Healthy food */
+.food-list {
+  margin: 0;
+  text-align: left;
+}
+
+.food-list dt {
+  margin-top: 1rem;
+  font-weight: 600;
+  color: var(--green-dark);
+}
+
+.food-list dd {
+  margin: 0.25rem 0 0;
+}
+
 /* Contact */
 .contact {
   max-width: 600px;
@@ -347,7 +370,7 @@ section {
 }
 
 /* Responsive */
-@media (max-width: 768px) {
+@media (max-width: 1000px) {
   .nav-toggle {
     display: block;
   }
@@ -375,7 +398,9 @@ section {
     display: block;
     padding: 0.75rem 0;
   }
+}
 
+@media (max-width: 768px) {
   .hero {
     padding: 5rem 0 4rem;
   }
