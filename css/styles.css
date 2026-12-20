@@ -381,6 +381,9 @@ section {
     top: 64px;
     left: 0;
     right: 0;
+    max-height: calc(100vh - 64px);
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
     background: var(--green-dark);
   }
 
