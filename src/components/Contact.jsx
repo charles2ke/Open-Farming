@@ -1,7 +1,14 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 
 function Contact() {
   const [status, setStatus] = useState(null)
+
+  function showStatus(type, text) {
+    // A new key on every submit makes React replace the text even when it is
+    // unchanged (as setting textContent did), so screen readers can announce
+    // a repeated message again.
+    setStatus((previous) => ({ type, text, key: (previous?.key ?? 0) + 1 }))
+  }
 
   function handleSubmit(event) {
     event.preventDefault()
@@ -10,11 +17,11 @@ function Contact() {
     const message = form.elements.message.value.trim()
 
     if (!form.checkValidity() || !name || !message) {
-      setStatus({ type: 'error', text: 'Please fill in all fields with a valid email address.' })
+      showStatus('error', 'Please fill in all fields with a valid email address.')
       return
     }
 
-    setStatus({ type: 'success', text: `Thanks, ${name}! Messages are not sent yet — this form is a preview.` })
+    showStatus('success', `Thanks, ${name}! Messages are not sent yet — this form is a preview.`)
     form.reset()
   }
 
@@ -32,7 +39,7 @@ function Contact() {
           <textarea id="message" name="message" rows="4" required></textarea>
           <button type="submit" className="btn">Send</button>
           <p className={status ? `form-status ${status.type}` : 'form-status'} role="status" aria-live="polite">
-            {status?.text}
+            {status && <Fragment key={status.key}>{status.text}</Fragment>}
           </p>
         </form>
       </div>
