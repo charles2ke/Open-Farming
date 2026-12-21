@@ -9,8 +9,7 @@ const fertilizers = [
     title: 'Animal Manure',
     text: (
       <>
-        Cow, goat, chicken or rabbit manure is rich in nitrogen. Use properly composted manure; aging alone does not reliably eliminate pathogens. For raw or aged manure, incorporate it into the soil at least 120 days before harvesting crops whose edible parts contact soil, or 90 days for crops whose edible parts do not. Follow local food-safety requirements.{' '}
-        <a href="https://www.pubs.ext.vt.edu/FST/FST-39/FST-39NP.html">Learn more about safe manure use.</a>
+        Cow, goat, chicken or rabbit manure is rich in nitrogen. Use properly composted manure; aging alone does not reliably eliminate pathogens. For raw or aged manure, incorporate it into the soil at least 120 days before harvesting crops whose edible parts contact soil, or 90 days for crops whose edible parts do not. Follow local food-safety requirements. <a href="https://www.pubs.ext.vt.edu/FST/FST-39/FST-39NP.html">Learn more about safe manure use.</a>
       </>
     ),
   },
