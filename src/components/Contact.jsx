@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { isContactFormValid } from '../contactValidation.js'
 
 function Contact() {
   const [status, setStatus] = useState(null)
@@ -14,9 +15,8 @@ function Contact() {
     event.preventDefault()
     const form = event.currentTarget
     const name = form.elements.name.value.trim()
-    const message = form.elements.message.value.trim()
 
-    if (!form.checkValidity() || !name || !message) {
+    if (!isContactFormValid(form)) {
       showStatus('error', 'Please fill in all fields with a valid email address.')
       return
     }
