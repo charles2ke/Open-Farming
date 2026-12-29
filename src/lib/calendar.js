@@ -1,0 +1,119 @@
+import { cropsById } from '../data/crops.js'
+
+// Frost and rain dates are rough averages to start from; readers should override them.
+export const zones = [
+  { id: 'cold', label: 'Cold continental (e.g. Canadian prairies, northern US, eastern Europe)', spring: '05-20', autumn: '09-20' },
+  { id: 'cool', label: 'Cool temperate (e.g. UK, north-western Europe)', spring: '05-01', autumn: '10-15' },
+  { id: 'warm', label: 'Warm temperate (e.g. southern US, Mediterranean)', spring: '03-15', autumn: '11-15' },
+  { id: 'south', label: 'Southern Hemisphere temperate (e.g. south-eastern Australia, New Zealand)', spring: '09-30', autumn: '05-01' },
+  { id: 'tropical', label: 'Frost-free with two rainy seasons (e.g. much of Kenya)', spring: '03-15', autumn: '10-15', rains: true },
+]
+
+const DAY = 86400000
+const toDate = (iso) => new Date(`${iso}T00:00:00Z`)
+export const toIso = (d) => d.toISOString().slice(0, 10)
+const addDays = (d, days) => new Date(d.getTime() + days * DAY)
+
+export const formatDate = (d) =>
+  d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+// The reader's own dates win; otherwise use the zone's averages for the coming season
+export function seasonDates(plan, today = new Date()) {
+  const zone = zones.find((z) => z.id === plan.zone)
+  if (!zone) return null
+  let year = today.getFullYear()
+  if (toDate(`${year}-${zone.spring}`) < addDays(today, -120)) year += 1
+  const spring = plan.spring || `${year}-${zone.spring}`
+  const springYear = Number(spring.slice(0, 4))
+  const autumnSameYear = `${springYear}-${zone.autumn}`
+  const autumn = plan.autumn || (autumnSameYear > spring ? autumnSameYear : `${springYear + 1}-${zone.autumn}`)
+  return { zone, spring, autumn, valid: autumn > spring && toDate(autumn) - toDate(spring) <= 366 * DAY }
+}
+
+export function cropSchedule(crop, dates) {
+  const anchors = dates.zone.rains
+    ? [['Long rains', toDate(dates.spring)], ['Short rains', toDate(dates.autumn)]]
+    : [['', toDate(crop.autumn ? dates.autumn : dates.spring)]]
+
+  return anchors.map(([season, anchor]) => {
+    let sow
+    let plant = null
+    if (dates.zone.rains) {
+      // Sow or transplant as the rains start; nursery crops are sown ahead of them
+      if (crop.transplant === null) sow = anchor
+      else {
+        plant = anchor
+        sow = addDays(anchor, -(crop.transplant - crop.sow) * 7)
+      }
+    } else {
+      sow = addDays(anchor, crop.sow * 7)
+      if (crop.transplant !== null) plant = addDays(anchor, crop.transplant * 7)
+    }
+    const harvestStart = addDays(plant ?? sow, crop.days[0])
+    const harvestEnd = addDays(plant ?? sow, crop.days[1])
+    const tooShort = !dates.zone.rains && !crop.hardy && harvestStart > toDate(dates.autumn)
+    return { season, sow, plant, harvestStart, harvestEnd, tooShort }
+  })
+}
+
+// Dated to-do items for the chosen crops, oldest first
+export function seasonTasks(cropIds, dates) {
+  const tasks = []
+  const add = (date, id, title) => tasks.push({ date, id: `${toIso(date)}:${id}`, title })
+  const starts = dates.zone.rains
+    ? [toDate(dates.spring), toDate(dates.autumn)]
+    : [toDate(dates.spring)]
+  starts.forEach((start) => {
+    add(addDays(start, -56), 'soil', 'Test your soil')
+    add(addDays(start, -14), 'compost', 'Add compost to the beds')
+    add(addDays(start, 21), 'mulch', 'Mulch beds and check for weeds and pests')
+  })
+  cropIds.forEach((cropId) => {
+    const crop = cropsById[cropId]
+    cropSchedule(crop, dates).forEach(({ sow, plant, harvestStart }) => {
+      add(sow, `${cropId}:sow`, `Sow ${crop.name}${plant ? ' in a nursery or indoors' : ''}`)
+      if (plant) add(plant, `${cropId}:plant`, `Transplant ${crop.name}`)
+      add(harvestStart, `${cropId}:harvest`, `Start harvesting ${crop.name}`)
+    })
+  })
+  return tasks.sort((a, b) => a.date - b.date || a.title.localeCompare(b.title))
+}
+
+const icsText = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n')
+
+// iCalendar lines are limited to 75 bytes; continuation lines start with a space
+function fold(line) {
+  const encoder = new TextEncoder()
+  let out = ''
+  let size = 0
+  for (const char of line) {
+    const bytes = encoder.encode(char).length
+    if (size + bytes > 75) {
+      out += '\r\n '
+      size = 1
+    }
+    out += char
+    size += bytes
+  }
+  return out
+}
+
+export function toIcs(tasks, { location = '', reminders = true } = {}, now = new Date()) {
+  const day = (d) => toIso(d).replaceAll('-', '')
+  const stamp = `${now.toISOString().slice(0, 19).replaceAll(/[-:]/g, '')}Z`
+  const events = tasks.flatMap((task) => [
+    'BEGIN:VEVENT',
+    `UID:${task.id}@open-farming`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${day(task.date)}`,
+    `DTEND;VALUE=DATE:${day(addDays(task.date, 1))}`,
+    `SUMMARY:${icsText(task.title)}`,
+    ...(location ? [`LOCATION:${icsText(location)}`] : []),
+    ...(reminders
+      ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(task.title)}`, 'TRIGGER:-P1D', 'END:VALARM']
+      : []),
+    'END:VEVENT',
+  ])
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Open-Farming//Planner//EN', ...events, 'END:VCALENDAR']
+    .map(fold).join('\r\n') + '\r\n'
+}

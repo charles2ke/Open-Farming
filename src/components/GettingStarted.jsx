@@ -1,3 +1,5 @@
+import FurtherReading from './FurtherReading.jsx'
+
 const steps = [
   {
     title: 'Choose Your Site',
@@ -38,6 +40,14 @@ function GettingStarted() {
             </li>
           ))}
         </ol>
+        <p className="section-note">Plan it: <a href="#soil">test your soil</a> · <a href="#beds">lay out beds</a> · <a href="#calendar">build a planting calendar</a></p>
+        <FurtherReading
+          links={[
+            ['Virginia Cooperative Extension 426-331', 'https://www.pubs.ext.vt.edu/426/426-331/426-331.html'],
+            ['US EPA: Composting at Home', 'https://www.epa.gov/recycle/composting-home'],
+          ]}
+          note="Sunlight, pH and planting advice are general; local conditions vary."
+        />
       </div>
     </section>
   )
