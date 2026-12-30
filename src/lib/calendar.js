@@ -70,7 +70,9 @@ export function seasonDates(plan, today = new Date()) {
     : defaults.autumn)
   const valid = isIsoDate(spring) && isIsoDate(autumn)
     && autumn > spring && toDate(autumn) - toDate(spring) <= 366 * DAY
-  const seasonStart = isIsoDate(plan.seasonStart) ? plan.seasonStart : defaults.spring
+  const seasonStart = isIsoDate(spring) && (isIsoDate(plan.spring) || isIsoDate(plan.autumn))
+    ? datesForYear(zone, Number(spring.slice(0, 4))).spring
+    : isIsoDate(plan.seasonStart) ? plan.seasonStart : spring
   return { zone, spring, autumn, seasonStart, valid }
 }
 
@@ -104,10 +106,11 @@ export function cropSchedule(crop, dates) {
 export function seasonTasks(cropIds, dates) {
   const tasks = []
   const seasonAnchor = dates.seasonStart || dates.spring
-  const add = (date, id, title, occurrence) => tasks.push({
+  const add = (date, id, title, occurrence, legacyAliases = []) => tasks.push({
     date,
     id: `${dates.zone.id}:${seasonAnchor}:${occurrence}:${id}`,
     legacyId: `${toIso(date)}:${id}`,
+    legacyAliases,
     title,
   })
   const starts = dates.zone.rains
@@ -132,7 +135,9 @@ export function seasonTasks(cropIds, dates) {
     const compostDate = earliestCropEvents[index]
       ? new Date(Math.min(usualCompostDate.getTime(), addDays(earliestCropEvents[index], -14).getTime()))
       : usualCompostDate
-    add(addDays(start, -56), 'soil', 'Test your soil', occurrence)
+    const usualSoilDate = addDays(start, -56)
+    const soilDate = new Date(Math.min(usualSoilDate.getTime(), addDays(compostDate, -14).getTime()))
+    add(soilDate, 'soil', 'Test your soil', occurrence, [`${toIso(usualSoilDate)}:soil`])
     add(compostDate, 'compost', 'Add compost to the beds', occurrence)
     add(addDays(start, 21), 'mulch', 'Mulch beds and check for weeds and pests', occurrence)
   })
@@ -150,11 +155,14 @@ export function seasonTasks(cropIds, dates) {
 
 export function migrateTaskCompletions(tasks, completed) {
   let migrated = completed
-  tasks.forEach(({ id, legacyId }) => {
-    if (!legacyId || legacyId === id || completed[legacyId] !== true) return
-    if (migrated === completed) migrated = { ...completed }
-    migrated[id] = true
-    delete migrated[legacyId]
+  tasks.forEach(({ id, legacyId, legacyAliases = [] }) => {
+    const legacyKeys = [legacyId, ...legacyAliases]
+    legacyKeys.forEach((legacyKey) => {
+      if (!legacyKey || legacyKey === id || completed[legacyKey] !== true) return
+      if (migrated === completed) migrated = { ...completed }
+      migrated[id] = true
+      delete migrated[legacyKey]
+    })
   })
   return migrated
 }

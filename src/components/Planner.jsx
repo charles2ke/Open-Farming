@@ -86,7 +86,8 @@ function Planner() {
     [ready, plan.crops, dates],
   )
   useEffect(() => {
-    if (!tasks.some(({ id, legacyId }) => legacyId !== id && done[legacyId] === true)) return
+    if (!tasks.some(({ id, legacyId, legacyAliases = [] }) => [legacyId, ...legacyAliases]
+      .some((key) => key !== id && done[key] === true))) return
     setDone((current) => migrateTaskCompletions(tasks, current))
   }, [tasks, done, setDone])
   const byMonth = tasks.reduce((map, t) => map.set(monthName(t.date), [...(map.get(monthName(t.date)) ?? []), t]), new Map())
@@ -134,6 +135,18 @@ function Planner() {
                   {dates.zone.rains ? 'Short rains start' : 'First autumn frost'}
                   <input type="date" value={dates.autumn} onChange={(e) => setPlan({ autumn: e.target.value })} />
                 </label>
+                <button
+                  type="button"
+                  disabled={!dates.valid}
+                  onClick={() => {
+                    const nextYear = Number(dates.seasonStart.slice(0, 4)) + 1
+                    setPlan({
+                      seasonStart: `${nextYear}-${dates.zone.spring}`,
+                      spring: '',
+                      autumn: '',
+                    })
+                  }}
+                >Start next season (reset entered dates)</button>
               </>
             )}
             <label>
