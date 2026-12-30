@@ -1,4 +1,6 @@
 # Open-Farming
+
+[![Sponsor](https://img.shields.io/badge/Sponsor-charles2ke-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/charles2ke)
 How to get started with your own Organic Farming
 
 ## Website
