@@ -33,7 +33,16 @@ function currentSeason(zone, today) {
   const year = today.getFullYear()
   const todayIso = toIso(new Date(Date.UTC(year, today.getMonth(), today.getDate())))
   const candidates = [year - 1, year, year + 1].map((candidateYear) => datesForYear(zone, candidateYear))
-  return candidates.find(({ spring, autumn }) => spring <= todayIso && todayIso <= autumn)
+  return candidates.find(({ spring, autumn }) => {
+    if (spring > todayIso) return false
+    if (zone.rains) {
+      // The tropical cycle includes both rains and remains current through the
+      // short-rain harvest period, until the next long-rain cycle begins.
+      const nextSpring = `${Number(spring.slice(0, 4)) + 1}-${zone.spring}`
+      return todayIso < nextSpring
+    }
+    return todayIso <= autumn
+  })
     ?? candidates.find(({ spring }) => spring > todayIso)
 }
 
@@ -61,7 +70,8 @@ export function seasonDates(plan, today = new Date()) {
     : defaults.autumn)
   const valid = isIsoDate(spring) && isIsoDate(autumn)
     && autumn > spring && toDate(autumn) - toDate(spring) <= 366 * DAY
-  return { zone, spring, autumn, valid }
+  const seasonStart = isIsoDate(plan.seasonStart) ? plan.seasonStart : defaults.spring
+  return { zone, spring, autumn, seasonStart, valid }
 }
 
 export function cropSchedule(crop, dates) {
@@ -93,24 +103,60 @@ export function cropSchedule(crop, dates) {
 // Dated to-do items for the chosen crops, oldest first
 export function seasonTasks(cropIds, dates) {
   const tasks = []
-  const add = (date, id, title) => tasks.push({ date, id: `${toIso(date)}:${id}`, title })
+  const seasonAnchor = dates.seasonStart || dates.spring
+  const add = (date, id, title, occurrence) => tasks.push({
+    date,
+    id: `${dates.zone.id}:${seasonAnchor}:${occurrence}:${id}`,
+    legacyId: `${toIso(date)}:${id}`,
+    title,
+  })
   const starts = dates.zone.rains
     ? [toDate(dates.spring), toDate(dates.autumn)]
     : [toDate(dates.spring)]
-  starts.forEach((start) => {
-    add(addDays(start, -56), 'soil', 'Test your soil')
-    add(addDays(start, -14), 'compost', 'Add compost to the beds')
-    add(addDays(start, 21), 'mulch', 'Mulch beds and check for weeds and pests')
+  const occurrences = dates.zone.rains ? ['long-rains', 'short-rains'] : ['season']
+  const earliestCropEvents = starts.map(() => null)
+
+  cropIds.forEach((cropId) => {
+    const crop = cropsById[cropId]
+    cropSchedule(crop, dates).forEach(({ sow, plant }, index) => {
+      const event = plant ?? sow
+      if (!earliestCropEvents[index] || event < earliestCropEvents[index]) {
+        earliestCropEvents[index] = event
+      }
+    })
+  })
+
+  starts.forEach((start, index) => {
+    const occurrence = occurrences[index]
+    const usualCompostDate = addDays(start, -14)
+    const compostDate = earliestCropEvents[index]
+      ? new Date(Math.min(usualCompostDate.getTime(), addDays(earliestCropEvents[index], -14).getTime()))
+      : usualCompostDate
+    add(addDays(start, -56), 'soil', 'Test your soil', occurrence)
+    add(compostDate, 'compost', 'Add compost to the beds', occurrence)
+    add(addDays(start, 21), 'mulch', 'Mulch beds and check for weeds and pests', occurrence)
   })
   cropIds.forEach((cropId) => {
     const crop = cropsById[cropId]
-    cropSchedule(crop, dates).forEach(({ sow, plant, harvestStart }) => {
-      add(sow, `${cropId}:sow`, `Sow ${crop.name}${plant ? ' in a nursery or indoors' : ''}`)
-      if (plant) add(plant, `${cropId}:plant`, `Transplant ${crop.name}`)
-      add(harvestStart, `${cropId}:harvest`, `Start harvesting ${crop.name}`)
+    cropSchedule(crop, dates).forEach(({ sow, plant, harvestStart }, index) => {
+      const occurrence = occurrences[index]
+      add(sow, `${cropId}:sow`, `Sow ${crop.name}${plant ? ' in a nursery or indoors' : ''}`, occurrence)
+      if (plant) add(plant, `${cropId}:plant`, `Transplant ${crop.name}`, occurrence)
+      add(harvestStart, `${cropId}:harvest`, `Start harvesting ${crop.name}`, occurrence)
     })
   })
   return tasks.sort((a, b) => a.date - b.date || a.title.localeCompare(b.title))
+}
+
+export function migrateTaskCompletions(tasks, completed) {
+  let migrated = completed
+  tasks.forEach(({ id, legacyId }) => {
+    if (!legacyId || legacyId === id || completed[legacyId] !== true) return
+    if (migrated === completed) migrated = { ...completed }
+    migrated[id] = true
+    delete migrated[legacyId]
+  })
+  return migrated
 }
 
 const icsText = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n')

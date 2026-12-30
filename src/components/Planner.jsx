@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import FurtherReading from './FurtherReading.jsx'
 import { crops, cropsById } from '../data/crops.js'
-import { cropSchedule, formatDate, seasonDates, seasonTasks, toIcs, zones } from '../lib/calendar.js'
+import { cropSchedule, formatDate, migrateTaskCompletions, seasonDates, seasonTasks, toIcs, zones } from '../lib/calendar.js'
 import { download, printSection } from '../lib/files.js'
 import { useStored } from '../lib/storage.js'
 
@@ -64,17 +64,31 @@ function Planner() {
   const [plan, setPlan] = useStored('plan')
   const [done, setDone] = useStored('done')
   const [pendingCrop, setPendingCrop] = useState('')
-  const dates = seasonDates(plan)
+  const dates = useMemo(
+    () => seasonDates({
+      zone: plan.zone,
+      spring: plan.spring,
+      autumn: plan.autumn,
+      seasonStart: plan.seasonStart,
+    }),
+    [plan.zone, plan.spring, plan.autumn, plan.seasonStart],
+  )
   useEffect(() => {
-    if (!plan.zone || plan.seasonStart || plan.spring || plan.autumn) return
-    const selected = seasonDates(plan)
-    if (selected?.valid) setPlan({ seasonStart: selected.spring })
-  }, [plan, setPlan])
+    if (!plan.zone || plan.seasonStart || !dates?.valid) return
+    setPlan({ seasonStart: dates.spring })
+  }, [plan.zone, plan.seasonStart, dates?.spring, dates?.valid, setPlan])
   const ready = dates?.valid && plan.crops.length > 0
   const rows = ready
     ? plan.crops.map((id) => ({ crop: cropsById[id], schedule: cropSchedule(cropsById[id], dates) }))
     : []
-  const tasks = ready ? seasonTasks(plan.crops, dates) : []
+  const tasks = useMemo(
+    () => ready ? seasonTasks(plan.crops, dates) : [],
+    [ready, plan.crops, dates],
+  )
+  useEffect(() => {
+    if (!tasks.some(({ id, legacyId }) => legacyId !== id && done[legacyId] === true)) return
+    setDone((current) => migrateTaskCompletions(tasks, current))
+  }, [tasks, done, setDone])
   const byMonth = tasks.reduce((map, t) => map.set(monthName(t.date), [...(map.get(monthName(t.date)) ?? []), t]), new Map())
   const label = [plan.location, dates?.zone.label].filter(Boolean).join(' · ')
   const tooShort = rows.filter(({ schedule }) => schedule.some((s) => s.tooShort))

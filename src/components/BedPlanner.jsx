@@ -4,8 +4,10 @@ import { useStored } from '../lib/storage.js'
 
 // Plants of one crop that fit its equal share of a bed, on a square grid
 function plantsInBed(crop, length, width, sharing) {
-  const columns = Math.floor((length * 100) / sharing / crop.spacing)
-  const rows = Math.floor((width * 100) / crop.spacing)
+  // Allow for floating-point roundoff at exact spacing boundaries.
+  const fits = (n) => Math.floor(n + Number.EPSILON * Math.max(1, n) * 4)
+  const columns = fits((length * 100) / sharing / crop.spacing)
+  const rows = fits((width * 100) / crop.spacing)
   return columns * rows
 }
 

@@ -8,12 +8,14 @@ const textures = {
   sand: { label: 'Sand or loamy sand (gritty, will not hold a ribbon)', lime: [0.5, 0.6] },
   sandyLoam: { label: 'Sandy loam (gritty, holds together weakly)', lime: [0.8, 1.3] },
   loam: { label: 'Loam (smooth and slightly gritty, short ribbon)', lime: [1.2, 1.7] },
-  clayLoam: { label: 'Clay loam or clay (sticky, long ribbon)', lime: [1.9, 2.3] },
+  clayLoam: { label: 'Clay loam (sticky, long ribbon)', lime: [1.9, 2.3] },
+  clay: { label: 'Clay (seek laboratory advice)' },
 }
 const KG_PER_M2 = 0.224
 
 function advice(ph, texture, area) {
   if (!(ph >= 3 && ph <= 10)) return 'Enter a pH between 3 and 10.'
+  if (ph < 6 && texture === 'clay') return 'Acidic. The cited UC ANR table does not give a rate for clay. Get a laboratory or local extension recommendation before applying lime.'
   if (ph === 4.5 || ph === 5.5) {
     const column = ph === 4.5 ? 0 : 1
     const target = ph + 1

@@ -30,7 +30,7 @@ const cleaners = {
     reminders: v?.reminders !== false,
   }),
   done: (v) => Object.fromEntries(
-    Object.entries(isObject(v) ? v : {}).filter(([, done]) => done === true).slice(0, 2000),
+    Object.entries(isObject(v) ? v : {}).filter(([, done]) => done === true).slice(-2000),
   ),
   beds: (v) => {
     const count = Math.round(num(v?.count, 1, 12, 4))
@@ -45,13 +45,32 @@ const cleaners = {
       seasons: seasons.length ? seasons : [{ name: 'Season 1', beds: [] }],
     }
   },
-  journal: (v) => list(v, MAX_JOURNAL_ENTRIES).filter(isObject).map((entry, i) => ({
-    id: text(entry.id, 60) || `entry-${i}`,
-    date: date(entry.date),
-    crop: text(entry.crop, 80),
-    type: text(entry.type, 30),
-    note: text(entry.note, 1000),
-  })),
+  journal: (v) => {
+    const entries = list(v, MAX_JOURNAL_ENTRIES).filter(isObject)
+    const used = new Set(
+      entries.map((entry) => text(entry.id, 60)).filter((id, i, ids) => id && ids.indexOf(id) === i),
+    )
+    const unique = new Set()
+    return entries.map((entry, i) => {
+      let id = text(entry.id, 60)
+      if (!id || used.has(id) && unique.has(id)) id = ''
+      if (!id) {
+        let n = i
+        do {
+          id = `entry-${n}`
+          n += MAX_JOURNAL_ENTRIES
+        } while (used.has(id) || unique.has(id))
+      }
+      unique.add(id)
+      return {
+        id,
+        date: date(entry.date),
+        crop: text(entry.crop, 80),
+        type: text(entry.type, 30),
+        note: text(entry.note, 1000),
+      }
+    })
+  },
   budget: (v) => ({
     scale: v?.scale === 'smallholding' ? 'smallholding' : 'allotment',
     rows: Object.fromEntries(Object.entries(isObject(v?.rows) ? v.rows : {}).slice(0, 50).map(([id, row]) => [
@@ -125,7 +144,18 @@ export function useStored(key) {
   useEffect(() => checkStorage(key), [key])
   const update = (change) => {
     const current = parse(key, read(key))
-    write(key, cleaners[key](typeof change === 'function' ? change(current) : { ...current, ...change }))
+    let next = typeof change === 'function' ? change(current) : { ...current, ...change }
+    if (key === 'done' && isObject(next)) {
+      const newlyChecked = Object.entries(next)
+        .filter(([id, checked]) => checked === true && current[id] !== true)
+        .map(([id]) => id)
+      if (newlyChecked.length > 0) {
+        const reordered = Object.entries(next).filter(([id, checked]) => checked === true && !newlyChecked.includes(id))
+        for (const id of newlyChecked) reordered.push([id, true])
+        next = Object.fromEntries(reordered)
+      }
+    }
+    write(key, cleaners[key](next))
   }
   return [value, update]
 }

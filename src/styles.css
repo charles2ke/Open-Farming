@@ -149,7 +149,7 @@ a {
 
 /* Sections */
 section {
-  scroll-margin-top: 64px;
+  scroll-margin-top: calc(64px + var(--storage-warning-height, 0px));
 }
 
 .section {
@@ -420,7 +420,7 @@ section {
 }
 
 .tool {
-  scroll-margin-top: 64px;
+  scroll-margin-top: calc(64px + var(--storage-warning-height, 0px));
 }
 
 .tool-links,

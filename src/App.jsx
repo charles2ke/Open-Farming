@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { download } from './lib/files.js'
 import { exportData, useStorageUnavailable } from './lib/storage.js'
 import Header from './components/Header.jsx'
@@ -21,10 +22,38 @@ import Footer from './components/Footer.jsx'
 
 function StorageWarning() {
   const unavailable = useStorageUnavailable()
+  const warningRef = useRef(null)
+
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    if (!unavailable) {
+      root.style.removeProperty('--storage-warning-height')
+      return undefined
+    }
+
+    const warning = warningRef.current
+    if (!warning) {
+      root.style.removeProperty('--storage-warning-height')
+      return undefined
+    }
+
+    const measure = () => {
+      root.style.setProperty('--storage-warning-height', `${warning.getBoundingClientRect().height}px`)
+    }
+    measure()
+
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(warning)
+    return () => {
+      observer?.disconnect()
+      root.style.removeProperty('--storage-warning-height')
+    }
+  }, [unavailable])
+
   if (!unavailable) return null
 
   return (
-    <aside className="storage-warning" role="alert">
+    <aside ref={warningRef} className="storage-warning" role="alert">
       <div className="container storage-warning-content">
         <p>
           Some garden data may not persist. When browser storage is unavailable, edits are kept only in this page&apos;s memory and can be lost on reload.
