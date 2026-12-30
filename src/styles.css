@@ -510,6 +510,33 @@ select {
   font-weight: 600;
 }
 
+.storage-warning {
+  position: sticky;
+  top: 64px;
+  z-index: 90;
+  padding: 0.75rem 0;
+  background: #fff4e5;
+  border-bottom: 2px solid #8c1d18;
+}
+
+.storage-warning-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.storage-warning-content p {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .storage-warning-content {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 .result {
   background: var(--white);
   border: 2px solid var(--green);

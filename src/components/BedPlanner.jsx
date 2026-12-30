@@ -5,13 +5,14 @@ import { useStored } from '../lib/storage.js'
 // Plants of one crop that fit its equal share of a bed, on a square grid
 function plantsInBed(crop, length, width, sharing) {
   const columns = Math.floor((length * 100) / sharing / crop.spacing)
-  const rows = Math.max(1, Math.floor((width * 100) / crop.spacing))
+  const rows = Math.floor((width * 100) / crop.spacing)
   return columns * rows
 }
 
 function BedPlanner() {
   const [plot, setPlot] = useStored('beds')
   const [selected, setSelected] = useState(0)
+  const [pending, setPending] = useState({})
   const current = Math.min(selected, plot.seasons.length - 1)
   const season = plot.seasons[current]
   const bedCrops = (s, i) => s.beds[i] ?? []
@@ -19,15 +20,19 @@ function BedPlanner() {
   function setBed(index, ids) {
     setPlot((p) => ({
       ...p,
-      seasons: p.seasons.map((s, i) => (i === current
-        ? { ...s, beds: Array.from({ length: p.count }, (_, b) => (b === index ? ids : s.beds[b] ?? [])) }
-        : s)),
+      seasons: p.seasons.map((s, i) => {
+        if (i !== current) return s
+        const beds = s.beds.slice()
+        beds[index] = ids
+        return { ...s, beds }
+      }),
     }))
   }
 
   function addSeason() {
     setPlot((p) => ({ ...p, seasons: [...p.seasons, { name: `Season ${p.seasons.length + 1}`, beds: [] }] }))
     setSelected(plot.seasons.length)
+    setPending({})
   }
 
   const beds = Array.from({ length: plot.count }, (_, i) => {
@@ -76,7 +81,7 @@ function BedPlanner() {
           ))}
           <label>
             Season
-            <select value={current} onChange={(e) => setSelected(Number(e.target.value))}>
+            <select value={current} onChange={(e) => { setSelected(Number(e.target.value)); setPending({}) }}>
               {plot.seasons.map((s, i) => <option key={i} value={i}>{s.name}</option>)}
             </select>
           </label>
@@ -90,11 +95,19 @@ function BedPlanner() {
               <legend>Bed {i + 1}</legend>
               <label>
                 Add a crop to bed {i + 1}
-                <select value="" onChange={(e) => e.target.value && setBed(i, [...ids, e.target.value])}>
+                <select value={ids.includes(pending[i]) ? '' : pending[i] ?? ''} onChange={(e) => setPending((p) => ({ ...p, [i]: e.target.value }))}>
                   <option value="">Choose…</option>
                   {crops.filter((c) => !ids.includes(c.id)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </label>
+              <button
+                type="button"
+                disabled={!pending[i] || ids.includes(pending[i])}
+                onClick={() => {
+                  setBed(i, [...ids, pending[i]])
+                  setPending((p) => ({ ...p, [i]: '' }))
+                }}
+              >Add crop to bed {i + 1}</button>
               <ul>
                 {plants.map(([id, n]) => (
                   <li key={id}>

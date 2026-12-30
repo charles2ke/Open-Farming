@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { download, toCsv } from '../lib/files.js'
-import { exportData, importData, useStored } from '../lib/storage.js'
+import { exportData, importData, MAX_JOURNAL_ENTRIES, useStored } from '../lib/storage.js'
 
 const types = ['Sowed', 'Planted', 'Harvested', 'Note']
+const LARGE_BACKUP_WARNING_BYTES = 5_000_000
 
 function Journal() {
   const [entries, setEntries] = useStored('journal')
@@ -11,6 +12,10 @@ function Journal() {
 
   function addEntry(event) {
     event.preventDefault()
+    if (entries.length >= MAX_JOURNAL_ENTRIES) {
+      setStatus(`The journal is full. Delete an entry before adding another (limit: ${MAX_JOURNAL_ENTRIES}).`)
+      return
+    }
     const form = event.currentTarget
     const value = (name) => form.elements[name].value.trim()
     const entry = { id: `${Date.now()}-${Math.random()}`, date: value('date'), type: value('type'), crop: value('crop'), note: value('note') }
@@ -22,14 +27,35 @@ function Journal() {
     const input = event.currentTarget
     const file = input.files[0]
     if (!file) return
+
+    if (file.size > LARGE_BACKUP_WARNING_BYTES && !window.confirm(
+      'This backup is large. Reading and restoring it may use substantial memory or make the page unresponsive. Continue?',
+    )) {
+      setStatus('Large backup import cancelled.')
+      input.value = ''
+      return
+    }
+
+    let contents
     try {
-      if (file.size > 2_000_000) throw new Error('File too large')
-      if (window.confirm('Replace the plan and journal in this browser with the backup?')) {
-        importData(await file.text())
+      contents = await file.text()
+    } catch (error) {
+      setStatus(error instanceof RangeError
+        ? 'This backup is too large for the browser to read.'
+        : 'Could not read that file. Check that it is available and try again.')
+      input.value = ''
+      return
+    }
+
+    try {
+      if (window.confirm('Restore the data in this backup? Any included plan, checklist, beds, budget, or journal sections will replace the matching data in this browser; sections not included will stay unchanged.')) {
+        importData(contents)
         setStatus('Backup restored.')
       }
-    } catch {
-      setStatus('That file is not a valid Open-Farming backup.')
+    } catch (error) {
+      setStatus(error instanceof RangeError
+        ? 'This backup is too large for the browser to restore.'
+        : 'That file is not a valid Open-Farming backup.')
     }
     input.value = ''
   }
@@ -46,8 +72,11 @@ function Journal() {
           <label>What happened<select name="type">{types.map((t) => <option key={t}>{t}</option>)}</select></label>
           <label>Crop<input type="text" name="crop" maxLength="80" /></label>
           <label>Notes<input type="text" name="note" maxLength="1000" /></label>
-          <button type="submit" className="btn">Add entry</button>
+          <button type="submit" className="btn" disabled={entries.length >= MAX_JOURNAL_ENTRIES}>Add entry</button>
         </form>
+        {entries.length >= MAX_JOURNAL_ENTRIES && (
+          <p className="warning">The journal has reached its {MAX_JOURNAL_ENTRIES}-entry limit. Delete an entry to add another.</p>
+        )}
         <ul className="journal-list">
           {sorted.map((e) => (
             <li key={e.id}>

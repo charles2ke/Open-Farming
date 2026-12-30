@@ -17,7 +17,7 @@ function Budget() {
   const rows = items.map((item) => {
     const [id, name] = item
     const key = `${budget.scale}-${id}`
-    const qty = budget.rows[key]?.qty ?? item[column]
+    const qty = budget.rows[key] ? budget.rows[key].qty : item[column]
     const price = budget.rows[key]?.price ?? null
     return { key, name, qty, price }
   })

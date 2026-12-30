@@ -13,21 +13,55 @@ const DAY = 86400000
 const toDate = (iso) => new Date(`${iso}T00:00:00Z`)
 export const toIso = (d) => d.toISOString().slice(0, 10)
 const addDays = (d, days) => new Date(d.getTime() + days * DAY)
+const isIsoDate = (value) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? '')) return false
+  const date = toDate(value)
+  return Number.isFinite(date.getTime()) && toIso(date) === value
+}
 
 export const formatDate = (d) =>
   d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
-// The reader's own dates win; otherwise use the zone's averages for the coming season
+const datesForYear = (zone, year) => {
+  const spring = `${year}-${zone.spring}`
+  const autumnYear = zone.autumn < zone.spring ? year + 1 : year
+  return { spring, autumn: `${autumnYear}-${zone.autumn}` }
+}
+
+// Keep the active season until it ends, then move to the next one.
+function currentSeason(zone, today) {
+  const year = today.getFullYear()
+  const todayIso = toIso(new Date(Date.UTC(year, today.getMonth(), today.getDate())))
+  const candidates = [year - 1, year, year + 1].map((candidateYear) => datesForYear(zone, candidateYear))
+  return candidates.find(({ spring, autumn }) => spring <= todayIso && todayIso <= autumn)
+    ?? candidates.find(({ spring }) => spring > todayIso)
+}
+
+// Explicit dates override their respective defaults; when only autumn is set,
+// infer the spring date in the same seasonal cycle.
 export function seasonDates(plan, today = new Date()) {
   const zone = zones.find((z) => z.id === plan.zone)
   if (!zone) return null
-  let year = today.getFullYear()
-  if (toDate(`${year}-${zone.spring}`) < addDays(today, -120)) year += 1
-  const spring = plan.spring || `${year}-${zone.spring}`
-  const springYear = Number(spring.slice(0, 4))
-  const autumnSameYear = `${springYear}-${zone.autumn}`
-  const autumn = plan.autumn || (autumnSameYear > spring ? autumnSameYear : `${springYear + 1}-${zone.autumn}`)
-  return { zone, spring, autumn, valid: autumn > spring && toDate(autumn) - toDate(spring) <= 366 * DAY }
+  let defaults
+  if (plan.spring && isIsoDate(plan.spring)) {
+    defaults = datesForYear(zone, Number(plan.spring.slice(0, 4)))
+  } else if (plan.autumn && isIsoDate(plan.autumn)) {
+    const autumnYear = Number(plan.autumn.slice(0, 4))
+    const springYear = plan.autumn.slice(5) < zone.spring ? autumnYear - 1 : autumnYear
+    defaults = datesForYear(zone, springYear)
+  } else if (plan.seasonStart && isIsoDate(plan.seasonStart)) {
+    defaults = datesForYear(zone, Number(plan.seasonStart.slice(0, 4)))
+  } else {
+    defaults = currentSeason(zone, today)
+  }
+  const spring = plan.spring || defaults.spring
+  const autumnSameYear = `${spring.slice(0, 4)}-${zone.autumn}`
+  const autumn = plan.autumn || (plan.spring
+    ? (autumnSameYear > spring ? autumnSameYear : `${Number(spring.slice(0, 4)) + 1}-${zone.autumn}`)
+    : defaults.autumn)
+  const valid = isIsoDate(spring) && isIsoDate(autumn)
+    && autumn > spring && toDate(autumn) - toDate(spring) <= 366 * DAY
+  return { zone, spring, autumn, valid }
 }
 
 export function cropSchedule(crop, dates) {

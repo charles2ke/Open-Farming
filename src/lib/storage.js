@@ -1,16 +1,23 @@
-import { useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { cropsById } from '../data/crops.js'
 
 // Everything stays in this browser. Each key has a cleaner, so that damaged or
 // hand-edited data (stored or imported) can never crash the page.
 const PREFIX = 'open-farming:'
+export const MAX_JOURNAL_ENTRIES = 2000
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const text = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '')
 const num = (v, min, max, fallback) => (Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback)
 const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : [])
-const cropIds = (v) => [...new Set(list(v, 100).filter((id) => Object.hasOwn(cropsById, id)))]
-const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '')
+const cropIds = (v) => [...new Set(list(v, 100).filter((id) => typeof id === 'string' && Object.hasOwn(cropsById, id)))]
+const date = (v) => {
+  if (typeof v !== 'string' || v.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return ''
+  const [year, month, day] = v.split('-').map(Number)
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth[month - 1] ? v : ''
+}
 
 const cleaners = {
   plan: (v) => ({
@@ -18,6 +25,7 @@ const cleaners = {
     location: text(v?.location, 80),
     spring: date(v?.spring),
     autumn: date(v?.autumn),
+    seasonStart: date(v?.seasonStart),
     crops: cropIds(v?.crops),
     reminders: v?.reminders !== false,
   }),
@@ -37,7 +45,7 @@ const cleaners = {
       seasons: seasons.length ? seasons : [{ name: 'Season 1', beds: [] }],
     }
   },
-  journal: (v) => list(v, 2000).filter(isObject).map((entry, i) => ({
+  journal: (v) => list(v, MAX_JOURNAL_ENTRIES).filter(isObject).map((entry, i) => ({
     id: text(entry.id, 60) || `entry-${i}`,
     date: date(entry.date),
     crop: text(entry.crop, 80),
@@ -56,6 +64,7 @@ const cleaners = {
 // Used when the browser blocks localStorage (for example in some private modes)
 const memory = new Map()
 const listeners = new Set()
+const unavailableKeys = new Set()
 
 function read(key) {
   if (memory.has(key)) return memory.get(key)
@@ -66,12 +75,28 @@ function read(key) {
   }
 }
 
+function checkStorage(key) {
+  if (memory.has(key)) return
+  const wasUnavailable = unavailableKeys.has(key)
+  try {
+    window.localStorage.getItem(PREFIX + key)
+    unavailableKeys.delete(key)
+  } catch {
+    unavailableKeys.add(key)
+  }
+  if (wasUnavailable !== unavailableKeys.has(key)) {
+    listeners.forEach((listener) => listener())
+  }
+}
+
 function write(key, value) {
   const raw = JSON.stringify(value)
   try {
     window.localStorage.setItem(PREFIX + key, raw)
     memory.delete(key)
+    unavailableKeys.delete(key)
   } catch {
+    unavailableKeys.add(key)
     memory.set(key, raw)
   }
   listeners.forEach((listener) => listener())
@@ -97,11 +122,16 @@ function subscribe(listener) {
 export function useStored(key) {
   const raw = useSyncExternalStore(subscribe, () => read(key))
   const value = useMemo(() => parse(key, raw), [key, raw])
+  useEffect(() => checkStorage(key), [key])
   const update = (change) => {
     const current = parse(key, read(key))
     write(key, cleaners[key](typeof change === 'function' ? change(current) : { ...current, ...change }))
   }
   return [value, update]
+}
+
+export function useStorageUnavailable() {
+  return useSyncExternalStore(subscribe, () => unavailableKeys.size > 0 || memory.size > 0)
 }
 
 export function exportData() {
@@ -113,6 +143,7 @@ export function exportData() {
 
 // Returns the number of sections restored; throws if the file is not a backup
 export function importData(json) {
+  if (typeof json !== 'string') throw new Error('Backup must be text')
   const backup = JSON.parse(json)
   if (backup?.app !== 'open-farming' || backup.version !== 1 || !isObject(backup.data)) {
     throw new Error('Not an Open-Farming backup')

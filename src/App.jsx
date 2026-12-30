@@ -1,3 +1,5 @@
+import { download } from './lib/files.js'
+import { exportData, useStorageUnavailable } from './lib/storage.js'
 import Header from './components/Header.jsx'
 import Hero from './components/Hero.jsx'
 import WhyOrganic from './components/WhyOrganic.jsx'
@@ -17,10 +19,35 @@ import Journal from './components/Journal.jsx'
 import Contact from './components/Contact.jsx'
 import Footer from './components/Footer.jsx'
 
+function StorageWarning() {
+  const unavailable = useStorageUnavailable()
+  if (!unavailable) return null
+
+  return (
+    <aside className="storage-warning" role="alert">
+      <div className="container storage-warning-content">
+        <p>
+          Some garden data may not persist. When browser storage is unavailable, edits are kept only in this page&apos;s memory and can be lost on reload.
+          The warning clears as each affected section is successfully saved again.
+        </p>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => download('open-farming-backup.json', exportData(), 'application/json')}
+        >
+          Export a backup now
+        </button>
+        <a href="#journal">Open backup controls</a>
+      </div>
+    </aside>
+  )
+}
+
 function App() {
   return (
     <>
       <Header />
+      <StorageWarning />
       <main>
         <Hero />
         <WhyOrganic />

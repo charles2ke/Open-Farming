@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import FurtherReading from './FurtherReading.jsx'
 import { crops, cropsById } from '../data/crops.js'
 import { cropSchedule, formatDate, seasonDates, seasonTasks, toIcs, zones } from '../lib/calendar.js'
@@ -62,7 +63,13 @@ function CalendarTable({ rows }) {
 function Planner() {
   const [plan, setPlan] = useStored('plan')
   const [done, setDone] = useStored('done')
+  const [pendingCrop, setPendingCrop] = useState('')
   const dates = seasonDates(plan)
+  useEffect(() => {
+    if (!plan.zone || plan.seasonStart || plan.spring || plan.autumn) return
+    const selected = seasonDates(plan)
+    if (selected?.valid) setPlan({ seasonStart: selected.spring })
+  }, [plan, setPlan])
   const ready = dates?.valid && plan.crops.length > 0
   const rows = ready
     ? plan.crops.map((id) => ({ crop: cropsById[id], schedule: cropSchedule(cropsById[id], dates) }))
@@ -87,7 +94,14 @@ function Planner() {
             <label>
               Climate zone
               {/* Changing zone drops the dates typed for the previous one */}
-              <select value={plan.zone} onChange={(e) => setPlan({ zone: e.target.value, spring: '', autumn: '' })}>
+              <select
+                value={plan.zone}
+                onChange={(e) => {
+                  const zone = e.target.value
+                  const selected = seasonDates({ zone })
+                  setPlan({ zone, spring: '', autumn: '', seasonStart: selected?.spring ?? '' })
+                }}
+              >
                 <option value="">Choose a zone…</option>
                 {zones.map((z) => <option key={z.id} value={z.id}>{z.label}</option>)}
               </select>
@@ -110,11 +124,19 @@ function Planner() {
             )}
             <label>
               Add a crop
-              <select value="" onChange={(e) => e.target.value && setPlan({ crops: [...plan.crops, e.target.value] })}>
+              <select value={plan.crops.includes(pendingCrop) ? '' : pendingCrop} onChange={(e) => setPendingCrop(e.target.value)}>
                 <option value="">Choose a crop…</option>
                 {crops.filter((c) => !plan.crops.includes(c.id)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
+            <button
+              type="button"
+              disabled={!pendingCrop || plan.crops.includes(pendingCrop)}
+              onClick={() => {
+                setPlan((p) => ({ ...p, crops: [...p.crops, pendingCrop] }))
+                setPendingCrop('')
+              }}
+            >Add crop to plan</button>
           </div>
           {dates && (
             <p className="hint">
