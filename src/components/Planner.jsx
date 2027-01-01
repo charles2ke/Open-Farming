@@ -74,9 +74,9 @@ function Planner() {
     [plan.zone, plan.spring, plan.autumn, plan.seasonStart],
   )
   useEffect(() => {
-    if (!plan.zone || plan.seasonStart || !dates?.valid) return
-    setPlan({ seasonStart: dates.spring })
-  }, [plan.zone, plan.seasonStart, dates?.spring, dates?.valid, setPlan])
+    if (!dates?.valid || plan.seasonStart === dates.seasonStart) return
+    setPlan({ seasonStart: dates.seasonStart })
+  }, [plan.seasonStart, dates?.seasonStart, dates?.valid, setPlan])
   const ready = dates?.valid && plan.crops.length > 0
   const rows = ready
     ? plan.crops.map((id) => ({ crop: cropsById[id], schedule: cropSchedule(cropsById[id], dates) }))
