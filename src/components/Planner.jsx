@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import FurtherReading from './FurtherReading.jsx'
 import { crops, cropsById } from '../data/crops.js'
-import { cropSchedule, formatDate, migrateTaskCompletions, seasonDates, seasonTasks, toIcs, zones } from '../lib/calendar.js'
+import { cropSchedule, formatDate, migrateSeasonCompletions, migrateTaskCompletions, seasonDates, seasonTasks, toIcs, zones } from '../lib/calendar.js'
 import { download, printSection } from '../lib/files.js'
 import { useStored } from '../lib/storage.js'
 
@@ -75,8 +75,11 @@ function Planner() {
   )
   useEffect(() => {
     if (!dates?.valid || plan.seasonStart === dates.seasonStart) return
+    if (migrateSeasonCompletions(done, plan.zone, plan.seasonStart, dates.seasonStart) !== done) {
+      setDone((current) => migrateSeasonCompletions(current, plan.zone, plan.seasonStart, dates.seasonStart))
+    }
     setPlan({ seasonStart: dates.seasonStart })
-  }, [plan.seasonStart, dates?.seasonStart, dates?.valid, setPlan])
+  }, [plan.zone, plan.seasonStart, dates?.seasonStart, dates?.valid, done, setDone, setPlan])
   const ready = dates?.valid && plan.crops.length > 0
   const rows = ready
     ? plan.crops.map((id) => ({ crop: cropsById[id], schedule: cropSchedule(cropsById[id], dates) }))

@@ -177,6 +177,23 @@ export function migrateTaskCompletions(tasks, completed) {
   return migrated
 }
 
+export function migrateSeasonCompletions(completed, zoneId, previous, next) {
+  const zone = zones.find((item) => item.id === zoneId)
+  if (!zone || !isIsoDate(previous) || !isIsoDate(next) || previous === next
+    || springYear(zone, previous) !== springYear(zone, next)) return completed
+
+  const oldPrefix = `${zoneId}:${previous}:`
+  const newPrefix = `${zoneId}:${next}:`
+  let migrated = completed
+  Object.entries(completed).forEach(([id, checked]) => {
+    if (checked !== true || !id.startsWith(oldPrefix)) return
+    if (migrated === completed) migrated = { ...completed }
+    delete migrated[id]
+    migrated[newPrefix + id.slice(oldPrefix.length)] = true
+  })
+  return migrated
+}
+
 const icsText = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n')
 
 // iCalendar lines are limited to 75 bytes; continuation lines start with a space
