@@ -7,6 +7,7 @@ const links = [
   { href: '#tips', label: 'Tips' },
   { href: '#fertilizers', label: 'Fertilizers' },
   { href: '#healthy-food', label: 'Healthy Food' },
+  { href: '#planner', label: 'Planner' },
   { href: '#contact', label: 'Contact' },
 ]
 

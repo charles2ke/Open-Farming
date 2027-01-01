@@ -1,3 +1,5 @@
+import FurtherReading from './FurtherReading.jsx'
+
 const tips = [
   {
     title: 'Use companion planting',
@@ -30,6 +32,13 @@ function Tips() {
             </details>
           ))}
         </div>
+        <p className="section-note">Plan it: <a href="#beds">rotation planner</a> · <a href="#pests">pest lookup</a></p>
+        <FurtherReading
+          links={[
+            ['FAO: Integrated Pest Management principles', 'https://www.fao.org/pest-and-pesticide-management/ipm/principles-and-practices/en/'],
+          ]}
+          note="Home-made sprays may not be permitted under your organic standard. Test on a few leaves and check local rules."
+        />
       </div>
     </section>
   )

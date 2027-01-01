@@ -1,3 +1,5 @@
+import FurtherReading from './FurtherReading.jsx'
+
 const fertilizers = [
   {
     icon: '🍂',
@@ -50,6 +52,14 @@ function Fertilizers() {
             </article>
           ))}
         </div>
+        <p className="section-note">Work out amounts with the <a href="#soil">soil and compost tools</a>.</p>
+        <FurtherReading
+          links={[
+            ['US EPA: Composting at Home', 'https://www.epa.gov/recycle/composting-home'],
+            ['Virginia Cooperative Extension FST-39: safe manure use', 'https://www.pubs.ext.vt.edu/FST/FST-39/FST-39NP.html'],
+          ]}
+          note="Permitted inputs differ between organic standards."
+        />
       </div>
     </section>
   )

@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import FurtherReading from './FurtherReading.jsx'
 
 const countries = [
   {
@@ -158,6 +159,12 @@ function HealthyFood() {
           ))}
         </div>
         <p className="section-note">Nutrition notes are general information, not medical advice. Nutrient levels vary with variety, growing conditions, processing, cooking and portion size. Boil dried beans thoroughly before eating. If you have a food allergy (soy is a common one) or take warfarin, which is affected by vitamin K in leafy greens, ask a health professional for advice.</p>
+        <FurtherReading
+          links={[
+            ['FAO: food-based dietary guidelines', 'https://www.fao.org/nutrition/education/food-based-dietary-guidelines/en/'],
+          ]}
+          note="Follow the dietary guidelines for your own country."
+        />
       </div>
     </section>
   )

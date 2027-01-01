@@ -1,3 +1,5 @@
+import FurtherReading from './FurtherReading.jsx'
+
 const crops = [
   { crop: 'Kale / Sukuma Wiki', days: '50–65', difficulty: 'Easy', companion: 'Onions' },
   { crop: 'Beans', days: '50–60', difficulty: 'Easy', companion: 'Maize' },
@@ -34,6 +36,13 @@ function StarterCrops() {
             </tbody>
           </table>
         </div>
+        <p className="section-note">More crops and details in the <a href="#catalogue">crop catalogue</a>.</p>
+        <FurtherReading
+          links={[
+            ['Virginia Cooperative Extension 426-331', 'https://www.pubs.ext.vt.edu/426/426-331/426-331.html'],
+          ]}
+          note="Days to harvest and companion pairings vary with variety and climate; companion effects are often traditional advice."
+        />
       </div>
     </section>
   )

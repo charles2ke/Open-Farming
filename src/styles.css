@@ -45,7 +45,7 @@ h2 {
 }
 
 a {
-  color: var(--green);
+  color: var(--green-dark);
 }
 
 /* Header */
@@ -149,7 +149,7 @@ a {
 
 /* Sections */
 section {
-  scroll-margin-top: 64px;
+  scroll-margin-top: calc(64px + var(--storage-warning-height, 0px));
 }
 
 .section {
@@ -370,7 +370,7 @@ section {
 }
 
 /* Responsive */
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   .nav-toggle {
     display: block;
   }
@@ -410,5 +410,283 @@ section {
 
   .steps {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Planner tools */
+.tool,
+#compost-calculator {
+  margin-top: 3rem;
+}
+
+.tool {
+  scroll-margin-top: calc(64px + var(--storage-warning-height, 0px));
+}
+
+.tool-links,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  list-style: none;
+  padding: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: end;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.form-grid label,
+.search,
+.bed label {
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+}
+
+.search {
+  max-width: 420px;
+}
+
+input,
+select {
+  font: inherit;
+  max-width: 100%;
+}
+
+.form-grid input,
+.form-grid select,
+.search input,
+.search select,
+.bed select {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #6f8a68;
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.form-grid .btn {
+  justify-self: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hint,
+.further-reading {
+  font-size: 0.9rem;
+}
+
+.further-reading {
+  margin-top: 2rem;
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  color: #8c1d18;
+  font-weight: 600;
+}
+
+.storage-warning {
+  position: sticky;
+  top: 64px;
+  z-index: 90;
+  padding: 0.75rem 0;
+  background: #fff4e5;
+  border-bottom: 2px solid #8c1d18;
+}
+
+.storage-warning-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.storage-warning-content p {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .storage-warning-content {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.result {
+  background: var(--white);
+  border: 2px solid var(--green);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.scroll-tall {
+  max-height: 32rem;
+  overflow: auto;
+}
+
+/* Darker than --green so the white heading text stays readable */
+.crop-table thead th {
+  background: var(--green-dark);
+}
+
+.crop-table tbody th {
+  background: transparent;
+  color: inherit;
+}
+
+.crop-table input {
+  width: 7rem;
+}
+
+.calendar-table th,
+.calendar-table td {
+  padding: 0.4rem;
+}
+
+.mark {
+  display: block;
+  border-radius: 4px;
+  padding: 0 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.mark-sow {
+  background: #dcebd5;
+}
+
+.mark-plant {
+  background: #d8e6f5;
+}
+
+.mark-harvest {
+  background: #f8e3b0;
+}
+
+.checklist {
+  border: 1px solid #c7d6c1;
+  border-radius: var(--radius);
+  margin: 0 0 1rem;
+}
+
+.checklist label {
+  flex-wrap: nowrap;
+  align-items: baseline;
+}
+
+.checklist legend,
+.bed legend {
+  font-weight: 700;
+  color: var(--green-dark);
+}
+
+.bed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 1rem;
+}
+
+.bed {
+  border: 3px solid var(--earth);
+  border-radius: var(--radius);
+  background: #f6faf4;
+  min-width: 0;
+}
+
+.bed ul,
+.journal-list {
+  padding-left: 1.2rem;
+  overflow-wrap: anywhere;
+}
+
+.record-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.record-table th,
+.record-table td {
+  border: 1px solid #555;
+  padding: 0.25rem;
+  height: 2rem;
+  font-size: 0.8rem;
+}
+
+.print-only {
+  display: none;
+}
+
+/* Printing one section: hide everything that is not it, inside it or around it */
+@media print {
+  body.printing *:not(.print-target, .print-target *, :has(.print-target)) {
+    display: none !important;
+  }
+
+  .site-header,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only.print-target {
+    display: block;
+  }
+
+  body.printing section {
+    padding: 0;
+    background: none;
+  }
+
+  body.printing .container {
+    width: 100%;
+  }
+
+  .print-target .table-wrapper {
+    overflow: visible;
+  }
+
+  .print-target .calendar-table th,
+  .print-target .calendar-table td {
+    padding: 2px;
+    border: 1px solid #999;
+  }
+
+  .print-target .mark {
+    padding: 0;
+    font-size: 0.55rem;
+  }
+
+  .print-target .crop-table {
+    min-width: 0;
+    font-size: 0.7rem;
+  }
+
+  .print-target .crop-table th,
+  .print-target .mark {
+    print-color-adjust: exact;
   }
 }

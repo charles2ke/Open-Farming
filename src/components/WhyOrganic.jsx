@@ -1,3 +1,5 @@
+import FurtherReading from './FurtherReading.jsx'
+
 const reasons = [
   {
     icon: '🌍',
@@ -35,6 +37,12 @@ function WhyOrganic() {
             </article>
           ))}
         </div>
+        <FurtherReading
+          links={[
+            ['FAO: Organic agriculture FAQ', 'https://www.fao.org/organicag/oa-faq/en/'],
+          ]}
+          note="What may legally be called organic differs by country."
+        />
       </div>
     </section>
   )
