@@ -28,6 +28,16 @@ const datesForYear = (zone, year) => {
   return { spring, autumn: `${autumnYear}-${zone.autumn}` }
 }
 
+const springYear = (zone, spring) => {
+  const year = Number(spring.slice(0, 4))
+  const candidates = [year - 1, year, year + 1].filter((candidate) =>
+    isIsoDate(datesForYear(zone, candidate).spring))
+  if (!candidates.length) return year
+  return candidates.reduce((closest, candidate) =>
+    Math.abs(toDate(spring) - toDate(datesForYear(zone, candidate).spring))
+      < Math.abs(toDate(spring) - toDate(datesForYear(zone, closest).spring)) ? candidate : closest)
+}
+
 // Keep the active season until it ends, then move to the next one.
 function currentSeason(zone, today) {
   const year = today.getFullYear()
@@ -53,7 +63,7 @@ export function seasonDates(plan, today = new Date()) {
   if (!zone) return null
   let defaults
   if (plan.spring && isIsoDate(plan.spring)) {
-    defaults = datesForYear(zone, Number(plan.spring.slice(0, 4)))
+    defaults = datesForYear(zone, springYear(zone, plan.spring))
   } else if (plan.autumn && isIsoDate(plan.autumn)) {
     const autumnYear = Number(plan.autumn.slice(0, 4))
     const springYear = plan.autumn.slice(5) < zone.spring ? autumnYear - 1 : autumnYear
@@ -71,7 +81,7 @@ export function seasonDates(plan, today = new Date()) {
   const valid = isIsoDate(spring) && isIsoDate(autumn)
     && autumn > spring && toDate(autumn) - toDate(spring) <= 366 * DAY
   const seasonStart = isIsoDate(spring) && (isIsoDate(plan.spring) || isIsoDate(plan.autumn))
-    ? datesForYear(zone, Number(spring.slice(0, 4))).spring
+    ? datesForYear(zone, springYear(zone, spring)).spring
     : isIsoDate(plan.seasonStart) ? plan.seasonStart : spring
   return { zone, spring, autumn, seasonStart, valid }
 }
