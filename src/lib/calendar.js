@@ -194,7 +194,7 @@ export function migrateSeasonCompletions(completed, zoneId, previous, next) {
   return migrated
 }
 
-const icsText = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n')
+const icsText = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\r\n|\r|\n/g, '\\n')
 
 // iCalendar lines are limited to 75 bytes; continuation lines start with a space
 function fold(line) {

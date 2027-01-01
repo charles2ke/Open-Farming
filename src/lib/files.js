@@ -11,7 +11,7 @@ export function toCsv(rows) {
   const cell = (value) => {
     let s = String(value ?? '')
     // Stop spreadsheets treating typed text as a formula
-    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
+    if (/^[=+\-@\t\r\n]/.test(s)) s = `'${s}`
     return `"${s.replaceAll('"', '""')}"`
   }
   return rows.map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n'

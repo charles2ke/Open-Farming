@@ -72,3 +72,15 @@ test('preserves both tropical rain occurrences when normalizing an anchor', () =
     'tropical:2027-03-15:short-rains:kale:sow': true,
   })
 })
+
+test('escapes all line endings in calendar text properties', () => {
+  const task = { id: 'test', date: new Date('2027-05-01T00:00:00Z'), title: 'A\rB\nC\r\nD;\\,' }
+  const output = toIcs([task], { location: 'Here\rBEGIN:VALARM\nX\r\nY' }, new Date('2027-01-01T00:00:00Z'))
+  const lines = output.split('\r\n')
+
+  assert.ok(lines.includes('LOCATION:Here\\nBEGIN:VALARM\\nX\\nY'))
+  assert.ok(lines.includes('SUMMARY:A\\nB\\nC\\nD\\;\\\\\\,'))
+  assert.ok(lines.includes('DESCRIPTION:A\\nB\\nC\\nD\\;\\\\\\,'))
+  assert.equal(lines.filter((line) => line === 'BEGIN:VALARM').length, 1)
+  assert.ok(!lines.some((line) => /[\r\n]/.test(line)))
+})
